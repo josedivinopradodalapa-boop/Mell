@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MELL v2.0 - SUPREME JDP</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- NÚCLEO DE INTELIGÊNCIA -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --jdp-red: #ff0000;
+            --jdp-pink: #ff007f;
+            --jdp-dark: #080808;
+            --jdp-panel: #121212;
+            --jdp-green: #25d366;
+            --jdp-fire: #ff4d00;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--jdp-dark);
+            color: white;
+            margin: 0;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+            user-select: none;
+        }
+
+        /* HEADER INDUSTRIAL */
+        .header-mell {
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--jdp-red);
+            position: sticky;
+            top: 0;
+            z-index: 5000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo { font-size: 24px; font-weight: 900; color: var(--jdp-red); letter-spacing: 5px; }
+        #btn-secret { position: absolute; top: 0; right: 0; width: 60px; height: 60px; z-index: 5001; }
+
+        /* MELL STORIES (ESTILO FACEBOOK) */
+        .stories-outer {
+            padding: 15px 0 5px 15px;
+            overflow-x: auto;
+            display: flex;
+            gap: 10px;
+            scrollbar-width: none;
+        }
+        .stories-outer::-webkit-scrollbar { display: none; }
+
+        .story-card {
+            min-width: 110px;
+            height: 190px;
+            background: #222;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid #333;
+        }
+        .story-card img.story-bg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.8;
+        }
+        .story-profile {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 3px solid var(--jdp-red);
+            overflow: hidden;
+            z-index: 2;
+        }
+        .story-profile img { width: 100%; height: 100%; object-fit: cover; }
+        .story-name {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            right: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            z-index: 2;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        .story-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.7) 100%);
+        }
+
+        /* VIEWS */
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* FEED */
+        .feed-container { max-width: 600px; margin: 0 auto; padding: 15px; }
+        .post-card { background: var(--jdp-panel); border-radius: 24px; margin-bottom: 25px; border: 1px solid #222; overflow: hidden; }
+        .btn-action { 
+            background: #00ff66; color: #000; display: flex; justify-content: center; 
+            align-items: center; gap: 10px; padding: 18px; margin: 15px; border-radius: 12px; 
+            font-weight: 800; text-transform: uppercase; border: none; width: calc(100% - 30px); 
+        }
+
+        /* TELA DE ESTOQUE (SLIDER) */
+        #tela-estoque { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 6000; }
+        .slider-horizontal { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+        .slider-horizontal::-webkit-scrollbar { display: none; }
+        .quarto-candidata { min-width: 100%; height: 100%; scroll-snap-align: start; overflow-y: auto; scroll-snap-type: y mandatory; }
+        .arquivo-bloco { width: 100%; height: 100vh; position: relative; scroll-snap-align: start; }
+        .arquivo-bloco img, .arquivo-bloco video { width: 100%; height: 100%; object-fit: cover; }
+
+        /* CONTROLES SLIDER */
+        .overlay-controls { position: absolute; bottom: 40px; right: 20px; display: flex; flex-direction: column; gap: 20px; z-index: 7000; }
+        .back-control { position: absolute; bottom: 40px; left: 20px; z-index: 7000; }
+        .btn-circle { width: 65px; height: 65px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; font-size: 28px; color: white; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); }
+        .btn-amei { background: var(--jdp-pink); box-shadow: 0 0 20px var(--jdp-pink); }
+        .btn-voltar-estilo { background: rgba(0,0,0,0.7); border: 1px solid #444; color: white; padding: 15px 25px; border-radius: 50px; font-weight: bold; }
+
+        /* WHATSAPP TRANSITION */
+        #wa-transition {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0b141a; z-index: 10000; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .wa-logo { font-size: 70px; color: #25d366; margin-bottom: 25px; }
+        .wa-loader { width: 220px; height: 3px; background: #233138; border-radius: 5px; overflow: hidden; }
+        .wa-bar { width: 0%; height: 100%; background: #25d366; transition: 5s linear; }
+
+        /* NAV BAR */
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 12px 0 25px 0; z-index: 8000; }
+        .nav-item { color: #444; font-size: 24px; cursor: pointer; }
+        .nav-item.active { color: white; }
+    </style>
+</head>
+<body>
+
+    <header class="header-mell">
+        <div class="logo">MELL</div>
+        <div style="font-size: 10px; color: var(--jdp-red); font-weight: bold;">JDP INDUSTRIAL</div>
+        <div id="btn-secret" onclick="acessoEscritorio()"></div>
+    </header>
+
+    <section id="view-grid" class="view-section active">
+        <div class="stories-outer" id="stories-container">
+            <!-- DINÂMICO -->
+        </div>
+        <div id="feed" class="feed-container">
+            <!-- DINÂMICO -->
+        </div>
+    </section>
+
+    <div id="tela-estoque">
+        <div class="back-control">
+            <button onclick="fecharQuarto()" class="btn-voltar-estilo"><i class="fas fa-arrow-left"></i> VOLTAR</button>
+        </div>
+        <div class="overlay-controls">
+            <button class="btn-circle btn-amei" onclick="conectarWhatsApp()"><i class="fas fa-heart"></i></button>
+            <button class="btn-circle" onclick="proximaCandidata()"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div id="mainSlider" class="slider-horizontal">
+            <!-- DINÂMICO -->
+        </div>
+    </div>
+
+    <div id="wa-transition">
+        <i class="fab fa-whatsapp wa-logo"></i>
+        <div style="margin-bottom: 15px; font-weight: bold; color: #e9edef;">INICIANDO CONVERSA...</div>
+        <div class="wa-loader"><div class="wa-bar" id="wa-bar"></div></div>
+    </div>
+
+    <nav class="nav-bar">
+        <div class="nav-item active"><i class="fas fa-th-large"></i></div>
+        <div class="nav-item"><i class="fas fa-fire"></i></div>
+        <div class="nav-item"><i class="fas fa-video"></i></div>
+        <div class="nav-item"><i class="fas fa-user-shield"></i></div>
+    </nav>
+
+    <script>
+        // CONFIGURAÇÃO DO SEU BANCO DE DADOS
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0l40yfrbqlm3OzD2HlIaDkmwLNgdlivI",
+            authDomain: "mell-db7cb.firebaseapp.com",
+            projectId: "mell-db7cb",
+            storageBucket: "mell-db7cb.firebasestorage.app",
+            messagingSenderId: "453957206240",
+            appId: "1:453957206240:web:ccc18253dd893af9d35085"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let database = [];
+        let selecionada = null;
+
+        // ESCUTA EM TEMPO REAL: MUDOU NO PAINEL, MUDA AQUI NA HORA
+        db.collection("garotas").orderBy("dataCriacao", "desc").onSnapshot(snap => {
+            database = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderizarTudo();
+        });
+
+        function renderizarTudo() {
+            renderMellStore();
+            renderFeed();
+            renderSlider();
+        }
+
+        function renderMellStore() {
+            const container = document.getElementById('stories-container');
+            container.innerHTML = database.map((g, idx) => `
+                <div class="story-card" onclick="abrirQuarto(${idx})">
+                    <div class="story-overlay"></div>
+                    <div class="story-profile"><img src="${g.midias[0]}"></div>
+                    <img src="${g.midias[0]}" class="story-bg">
+                    <div class="story-name">${g.nome.split(' ')[0]}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderFeed() {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = database.map((g, idx) => `
+                <div class="post-card">
+                    <div style="padding:15px; font-size:11px; color:var(--jdp-red); font-weight:900;">JDP INDUSTRIAL // ${g.nome}</div>
+                    <div style="width:100%; aspect-ratio:4/5; background:#000;">
+                        ${g.midias[5] && g.midias[5].includes('mp4') ? 
+                            `<video src="${g.midias[5]}" autoplay muted loop playsinline style="width:100%; height:100%; object-fit:cover;"></video>` : 
+                            `<img src="${g.midias[0]}" style="width:100%; height:100%; object-fit:cover;">`}
+                    </div>
+                    <button class="btn-action" onclick="abrirQuarto(${idx})">
+                        <i class="fab fa-whatsapp"></i> ACESSAR PASTA PRIVADA
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderSlider() {
+            const slider = document.getElementById('mainSlider');
+            slider.innerHTML = database.map(g => `
+                <div class="quarto-candidata">
+                    ${g.midias.map(m => m ? `
+                        <div class="arquivo-bloco">
+                            ${m.includes('mp4') ? `<video src="${m}" autoplay loop playsinline></video>` : `<img src="${m}">`}
+                        </div>
+                    ` : '').join('')}
+                </div>
+            `).join('');
+        }
+
+        function abrirQuarto(index) {
+            selecionada = database[index];
+            const slider = document.getElementById('mainSlider');
+            document.getElementById('tela-estoque').style.display = 'block';
+            slider.scrollTo({ left: window.innerWidth * index, behavior: 'instant' });
+        }
+
+        function fecharQuarto() { document.getElementById('tela-estoque').style.display = 'none'; }
+        function proximaCandidata() { document.getElementById('mainSlider').scrollBy({ left: window.innerWidth, behavior: 'smooth' }); }
+
+        function conectarWhatsApp() {
+            const splash = document.getElementById('wa-transition');
+            const bar = document.getElementById('wa-bar');
+            splash.style.display = 'flex';
+            bar.style.width = '0%';
+            setTimeout(() => { bar.style.width = '100%'; }, 50);
+            setTimeout(() => { 
+                window.location.href = `https://wa.me/${selecionada.whats || '55929XXXXXXXX'}?text=Vi você no MELL ELITE`; 
+            }, 5000);
+        }
+
+        function acessoEscritorio() {
+            const pass = prompt("SENHA JDP:");
+            if(pass === "7070") window.location.href = "CONTROLE_JDP.html";
+        }
+    </script>
+</body>
+</html>
